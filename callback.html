@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Tesla sign-in callback</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  label { display: block; font-weight: 600; margin-top: 1.25rem; }
+  .row { display: flex; gap: .5rem; margin-top: .35rem; }
+  input { flex: 1; font-family: ui-monospace, Menlo, monospace; font-size: 1rem; padding: .5rem; border: 1px solid #bbb; border-radius: 6px; }
+  button { padding: .5rem .9rem; border: 1px solid #333; border-radius: 6px; background: #fff; cursor: pointer; }
+  .msg { margin-top: 1rem; color: #555; }
+  .err { color: #b00020; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Tesla sign-in callback</h1>
+<p id="intro">Copy the values below and paste them back into the chat. Nothing on this page is stored or sent anywhere.</p>
+
+<div id="ok">
+  <label for="code">Authorization code</label>
+  <div class="row"><input id="code" readonly><button type="button" data-copy="code">Copy</button></div>
+
+  <label for="state">State</label>
+  <div class="row"><input id="state" readonly><button type="button" data-copy="state">Copy</button></div>
+
+  <label for="full">Full callback URL (code + state together)</label>
+  <div class="row"><input id="full" readonly><button type="button" data-copy="full">Copy</button></div>
+</div>
+
+<p id="status" class="msg"></p>
+
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var code = params.get("code") || "";
+  var state = params.get("state") || "";
+  var err = params.get("error") || "";
+  var status = document.getElementById("status");
+
+  if (err) {
+    document.getElementById("ok").style.display = "none";
+    status.className = "msg err";
+    status.textContent = "Tesla returned an error: " + err + (params.get("error_description") ? " (" + params.get("error_description") + ")" : "");
+    return;
+  }
+  if (!code) {
+    document.getElementById("ok").style.display = "none";
+    status.textContent = "No authorization code found in this URL. Open the link Tesla redirected you to after signing in.";
+    return;
+  }
+  document.getElementById("code").value = code;
+  document.getElementById("state").value = state;
+  document.getElementById("full").value = window.location.href;
+
+  function fallbackCopy(input) {
+    input.focus();
+    input.select();
+    try { return document.execCommand("copy"); } catch (e) { return false; }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("button[data-copy]"), function (btn) {
+    btn.addEventListener("click", function () {
+      var input = document.getElementById(btn.getAttribute("data-copy"));
+      var done = function (ok) { status.textContent = ok ? "Copied." : "Could not copy automatically. Select the text and copy it manually."; };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(input.value).then(function () { done(true); }, function () { done(fallbackCopy(input)); });
+      } else {
+        done(fallbackCopy(input));
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
